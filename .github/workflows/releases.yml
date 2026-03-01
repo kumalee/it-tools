@@ -99,6 +99,48 @@ jobs:
               - `ghcr.io/corentinth/it-tools:latest`
               - `ghcr.io/corentinth/it-tools:${{ env.RELEASE_VERSION}}`
 
+            ## Desktop App
+
+            Download the macOS desktop app from the release assets below.
+
             ## Changelog
 
             ${{ steps.changelog.outputs.changelog }}
+
+  tauri-macos-release:
+    runs-on: macos-latest
+    needs: docker-release
+    steps:
+      - name: Get release version
+        run: echo "RELEASE_VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV
+
+      - name: Checkout
+        uses: actions/checkout@3df4ab11eba7bda6032a0b82a6bb43b11571feac # v4
+
+      - run: corepack enable
+
+      - uses: actions/setup-node@v3
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies
+        run: pnpm i
+
+      - name: Install Apple silicon target
+        run: rustup target add aarch64-apple-darwin
+
+      - name: Build Tauri app (universal macOS)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v${{ env.RELEASE_VERSION }}
+          releaseName: v${{ env.RELEASE_VERSION }}
+          releaseBody: ''
+          releaseDraft: true
+          prerelease: false
+          args: --target universal-apple-darwin
