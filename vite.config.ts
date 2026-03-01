@@ -17,6 +17,7 @@ import svgLoader from 'vite-svg-loader';
 import { configDefaults } from 'vitest/config';
 
 const baseUrl = process.env.BASE_URL ?? '/';
+const isTauri = !!process.env.TAURI_ENV_PLATFORM;
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -99,6 +100,13 @@ export default defineConfig({
     Unocss(),
   ],
   base: baseUrl,
+
+  // Ensure Vite dev server uses port 5173 for Tauri
+  server: {
+    port: 5173,
+    strictPort: true,
+  },
+
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
